@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Počítadlo šipek</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --surface: #0f172a;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 16px; }
+    .wrap { max-width: 860px; margin: 0 auto; display: grid; gap: 16px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; }
+    .top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+    h1 { margin: 0; font-size: 1.35rem; }
+    h2 { margin: 0 0 10px 0; font-size: 1.08rem; }
+    .muted { color: var(--muted); font-size: 0.9rem; }
+
+    .grid-setup { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+    label { display: flex; flex-direction: column; gap: 6px; font-size: 0.88rem; color: var(--muted); }
+    input, select, button {
+      border-radius: 10px; border: 1px solid var(--border);
+      padding: 10px 12px; font-size: 0.98rem; background: var(--surface); color: var(--text);
+    }
+    button { cursor: pointer; font-weight: 600; transition: transform 0.06s, opacity 0.15s; }
+    button:active { transform: scale(0.98); }
+    .btn-primary { background: var(--accent); color: #052e16; border: none; }
+    .btn-ghost { background: transparent; }
+    .btn-warn { background: #78350f; color: #fde68a; border-color: #b45309; }
+
+    .players-setup { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; margin-top: 10px; }
+    .player-input-row { display: flex; gap: 6px; }
+    .player-input-row input { width: 100%; }
+
+    .check-row { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; margin-top: 12px; }
+    .check-label { flex-direction: row; align-items: center; gap: 8px; color: var(--text); cursor: pointer; }
+
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+
+    /* Hráčské karty */
+    .scoreboard { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; }
+    .p-card {
+      background: var(--surface); border: 2px solid var(--border);
+      border-radius: 12px; padding: 12px; position: relative;
+    }
+    .p-card.active { border-color: var(--accent); box-shadow: 0 0 0 1px rgba(34, 197, 94, 0.35); }
+    .p-card.winner { border-color: var(--warn); background: rgba(245, 158, 11, 0.08); }
+    .p-name { font-weight: 700; font-size: 1rem; display: flex; justify-content: space-between; gap: 8px; }
+    .p-score { font-size: 2.2rem; font-weight: 800; line-height: 1.1; margin: 6px 0; color: var(--accent); }
+    .p-meta { font-size: 0.84rem; color: var(--muted); display: flex; justify-content: space-between; }
+    .badge { font-size: 0.75rem; padding: 2px 8px; border-radius: 999px; background: #334155; color: var(--text); }
+    .badge.win { background: #78350f; color: #fde68a; }
+
+    /* Aktuální nához (3 šipky) */
+    .turn-bar {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 10px; padding: 10px 12px; border-radius: 12px; background: var(--surface);
+      border: 1px solid var(--border); margin-bottom: 12px;
+    }
+    .darts-slots { display: flex; gap: 8px; }
+    .dart-slot {
+      min-width: 68px; text-align: center; padding: 6px 10px; border-radius: 8px;
+      border: 1px dashed var(--border); font-weight: 700;
+    }
+    .dart-slot.filled { border-style: solid; border-color: var(--accent); background: rgba(34, 197, 94, 0.12); }
+
+    /* Klávesnice */
+    .mult-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 8px; }
+    .mult-btn.active { background: var(--accent); color: #052e16; border-color: var(--accent); }
+    .num-pad { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+    .num-btn { padding: 12px 6px; font-size: 1rem; }
+    .special-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
+
+    .quick-sum { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; align-items: center; }
+    .quick-sum input { width: 120px; }
+
+    .banner {
+      padding: 12px 14px; border-radius: 12px;
+      background: rgba(245, 158, 11, 0.14); border: 1px solid var(--warn);
+      color: #fde68a; font-weight: 700; margin-bottom: 12px; display: none;
+    }
+    .banner.show { display: block; }
+
+    .history { display: grid; gap: 6px; max-height: 240px; overflow: auto; }
+    .h-item {
+      display: flex; justify-content: space-between; gap: 10px;
+      padding: 8px 10px; border-radius: 8px; background: var(--surface);
+      border: 1px solid var(--border); font-size: 0.9rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card top">
+      <div>
+        <h1>🎯 Počítadlo šipek</h1>
+        <div class="muted" id="gameSubtitle">Nastav hráče a režim</div>
+      </div>
+      <div class="actions" style="margin-top:0;">
+        <button class="btn-ghost" id="undoBtn">↩ Zpět</button>
+        <button class="btn-ghost" id="toggleSetupBtn">Nastavení</button>
+      </div>
+    </div>
+
+    <!-- Nastavení hry -->
+    <div class="card" id="setupCard">
+      <h2>Nová hra</h2>
+      <div class="grid-setup">
+        <label>Herní režim
+          <select id="modeSelect">
+            <option value="301">301</option>
+            <option value="501">501</option>
+            <option value="rounds5">Speciál: 5 kol (nejvyšší součet)</option>
+            <option value="rounds10">Speciál: 10 kol (nejvyšší součet)</option>
+          </select>
+        </label>
+        <label>Počet hráčů
+          <select id="playerCountSelect">
+            <option value="2" selected>2 hráči</option>
+            <option value="3">3 hráči</option>
+            <option value="4">4 hráči</option>
+            <option value="5">5 hráčů</option>
+            <option value="6">6 hráčů</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="players-setup" id="playerInputs"></div>
+
+      <div class="check-row" id="doubleOutWrap">
+        <label class="check-label">
+          <input type="checkbox" id="doubleOutCheck" />
+          Double Out (zavření dvojnásobkem u 301 / 501)
+        </label>
+      </div>
+
+      <div class="actions">
+        <button class="btn-primary" id="startGameBtn">Spustit hru</button>
+      </div>
+    </div>
+
+    <!-- Hrací plocha -->
+    <div class="card" id="gameCard" style="display:none;">
+      <div class="banner" id="winnerBanner"></div>
+      <div class="scoreboard" id="scoreboard"></div>
+    </div>
+
+    <!-- Zadávání hodů -->
+    <div class="card" id="inputCard" style="display:none;">
+      <div class="turn-bar">
+        <div>
+          <div class="muted">Na řadě</div>
+          <strong id="activePlayerLabel">–</strong>
+          <span class="muted" id="roundLabel"></span>
+        </div>
+        <div class="darts-slots" id="dartsSlots"></div>
+      </div>
+
+      <div class="mult-row">
+        <button type="button" class="mult-btn active" data-mult="1">Single (1×)</button>
+        <button type="button" class="mult-btn" data-mult="2">Double (2×)</button>
+        <button type="button" class="mult-btn" data-mult="3">Triple (3×)</button>
+      </div>
+
+      <div class="num-pad" id="numPad"></div>
+
+      <div class="special-row">
+        <button type="button" id="bullBtn">BULL (25 / 50)</button>
+        <button type="button" id="missBtn">MISS (0)</button>
+        <button type="button" class="btn-warn" id="clearTurnBtn">Vymazat kolo</button>
+      </div>
+
+      <form class="quick-sum" id="quickSumForm">
+        <span class="muted">Nebo celé kolo (0–180):</span>
+        <input type="number" id="quickSumInput" min="0" max="180" placeholder="např. 100" />
+        <button type="submit" class="btn-primary">Zapsat kolo</button>
+      </form>
+    </div>
+
+    <!-- Historie -->
+    <div class="card" id="historyCard" style="display:none;">
+      <h2>Historie kol</h2>
+      <div class="history" id="historyList"></div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "darts_scorer_v1";
+    let multiplier = 1;
+    let game = loadGame();
+
+    const defaultNames = ["Hráč 1", "Hráč 2", "Hráč 3", "Hráč 4", "Hráč 5", "Hráč 6"];
+
+    function loadGame() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY)) || null;
+      } catch {
+        return null;
+      }
+    }
+
+    function saveGame() {
+      if (game) localStorage.setItem(STORAGE_KEY, JSON.stringify(game));
+      render();
+    }
+
+    function buildPlayerInputs(count, existingNames = []) {
+      const wrap = document.getElementById("playerInputs");
+      wrap.innerHTML = "";
+      for (let i = 0; i < count; i++) {
+        const div = document.createElement("div");
+        div.className = "player-input-row";
+        const val = existingNames[i] || defaultNames[i];
+        div.innerHTML = `<input type="text" class="p-name-input" maxlength="20" value="${escapeAttr(val)}" placeholder="Jméno hráče ${i + 1}" />`;
+        wrap.appendChild(div);
+      }
+    }
+
+    function escapeAttr(s) {
+      return String(s).replace(/"/g, "&quot;");
+    }
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+
+    const modeSelect = document.getElementById("modeSelect");
+    const playerCountSelect = document.getElementById("playerCountSelect");
+    const doubleOutWrap = document.getElementById("doubleOutWrap");
+
+    function updateModeUI() {
+      const isCountdown = modeSelect.value === "301" || modeSelect.value === "501";
+      doubleOutWrap.style.display = isCountdown ? "flex" : "none";
+    }
+
+    modeSelect.addEventListener("change", updateModeUI);
+    playerCountSelect.addEventListener("change", () => {
+      const current = [...document.querySelectorAll(".p-name-input")].map((i) => i.value);
+      buildPlayerInputs(parseInt(playerCountSelect.value, 10), current);
+    });
+
+    // Číselnice 1–20
+    const numPad = document.getElementById("numPad");
+    for (let n = 1; n <= 20; n++) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "num-btn";
+      btn.textContent = String(n);
+      btn.addEventListener("click", () => throwDart(n, multiplier));
+      numPad.appendChild(btn);
+    }
+
+    document.querySelectorAll(".mult-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        multiplier = parseInt(btn.dataset.mult, 10);
+        document.querySelectorAll(".mult-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+      });
+    });
+
+    document.getElementById("bullBtn").addEventListener("click", () => {
+      if (multiplier === 3) {
+        alert("Triple Bull neexistuje – použij Single (25) nebo Double (50).");
+        return;
+      }
+      throwDart(25, multiplier);
+    });
+
+    document.getElementById("missBtn").addEventListener("click", () => throwDart(0, 1));
+
+    document.getElementById("clearTurnBtn").addEventListener("click", () => {
+      if (!game || game.winnerId) return;
+      game.currentDarts = [];
+      saveGame();
+    });
+
+    document.getElementById("startGameBtn").addEventListener("click", () => {
+      const mode = modeSelect.value;
+      const doubleOut = document.getElementById("doubleOutCheck").checked;
+      const names = [...document.querySelectorAll(".p-name-input")].map((inp, idx) =>
+        inp.value.trim() || defaultNames[idx]
+      );
+
+      const isCountdown = mode === "301" || mode === "501";
+      const startScore = mode === "301" ? 301 : mode === "501" ? 501 : 0;
+      const maxRounds = mode === "rounds5" ? 5 : mode === "rounds10" ? 10 : null;
+
+      game = {
+        mode,
+        isCountdown,
+        doubleOut,
+        startScore,
+        maxRounds,
+        activeIndex: 0,
+        round: 1,
+        currentDarts: [],
+        winnerId: null,
+        history: [],
+        snapshots: [],
+        players: names.map((name, idx) => ({
+          id: `p_${idx}`,
+          name,
+          score: startScore,
+          dartsThrown: 0,
+          roundsPlayed: 0,
+          totalScored: 0
+        }))
+      };
+
+      document.getElementById("setupCard").style.display = "none";
+      saveGame();
+    });
+
+    document.getElementById("toggleSetupBtn").addEventListener("click", () => {
+      const card = document.getElementById("setupCard");
+      card.style.display = card.style.display === "none" ? "block" : "none";
+    });
+
+    function pushSnapshot() {
+      game.snapshots.push(JSON.stringify({
+        activeIndex: game.activeIndex,
+        round: game.round,
+        currentDarts: game.currentDarts,
+        winnerId: game.winnerId,
+        history: game.history,
+        players: game.players
+      }));
+      if (game.snapshots.length > 60) game.snapshots.shift();
+    }
+
+    document.getElementById("undoBtn").addEventListener("click", () => {
+      if (!game || !game.snapshots.length) return;
+      const snap = JSON.parse(game.snapshots.pop());
+      Object.assign(game, snap);
+      saveGame();
+    });
+
+    function throwDart(base, mult) {
+      if (!game || game.winnerId) return;
+      const pts = base === 0 ? 0 : base * mult;
+      const isDouble = base > 0 && mult === 2;
+      const label = base === 0 ? "MISS" : (mult === 1 ? `${base}` : `${mult === 2 ? "D" : "T"}${base}`);
+
+      game.currentDarts.push({ pts, label, isDouble });
+
+      if (game.isCountdown) {
+        const player = game.players[game.activeIndex];
+        const turnSum = game.currentDarts.reduce((s, d) => s + d.pts, 0);
+        const remaining = player.score - turnSum;
+
+        // Bust kontrola
+        const bust = remaining < 0 || (game.doubleOut && remaining === 1) ||
+          (remaining === 0 && game.doubleOut && !isDouble);
+
+        if (bust) {
+          pushSnapshot();
+          game.history.unshift({
+            text: `${player.name}: BUST (${game.currentDarts.map(d => d.label).join(", ")})`,
+            meta: `Kolo ${game.round}`
+          });
+          player.dartsThrown += game.currentDarts.length;
+          player.roundsPlayed += 1;
+          game.currentDarts = [];
+          advanceTurn();
+          saveGame();
+          return;
+        }
+
+        if (remaining === 0) {
+          pushSnapshot();
+          player.score = 0;
+          player.dartsThrown += game.currentDarts.length;
+          player.roundsPlayed += 1;
+          player.totalScored += turnSum;
+          game.winnerId = player.id;
+          game.history.unshift({
+            text: `${player.name} zavřel na ${turnSum} (${game.currentDarts.map(d => d.label).join(", ")})`,
+            meta: `Kolo ${game.round}`
+          });
+          game.currentDarts = [];
+          saveGame();
+          return;
+        }
+      }
+
+      if (game.currentDarts.length === 3) {
+        commitThreeDartsTurn();
+      } else {
+        render();
+      }
+    }
+
+    function commitThreeDartsTurn() {
+      pushSnapshot();
+      const player = game.players[game.activeIndex];
+      const turnSum = game.currentDarts.reduce((s, d) => s + d.pts, 0);
+      const labels = game.currentDarts.map(d => d.label).join(", ");
+
+      if (game.isCountdown) {
+        player.score -= turnSum;
+      } else {
+        player.score += turnSum;
+      }
+      player.dartsThrown += game.currentDarts.length;
+      player.roundsPlayed += 1;
+      player.totalScored += turnSum;
+
+      game.history.unshift({
+        text: `${player.name}: ${turnSum} (${labels})`,
+        meta: `Kolo ${game.round}`
+      });
+
+      game.currentDarts = [];
+      advanceTurn();
+      saveGame();
+    }
+
+    document.getElementById("quickSumForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (!game || game.winnerId) return;
+      const inp = document.getElementById("quickSumInput");
+      const val = parseInt(inp.value, 10);
+      if (Number.isNaN(val) || val < 0 || val > 180) return;
+
+      pushSnapshot();
+      const player = game.players[game.activeIndex];
+
+      if (game.isCountdown) {
+        const rem = player.score - val;
+        if (rem < 0 || (game.doubleOut && rem === 1)) {
+          game.history.unshift({ text: `${player.name}: BUST (${val})`, meta: `Kolo ${game.round}` });
+          player.dartsThrown += 3;
+          player.roundsPlayed += 1;
+          game.currentDarts = [];
+          advanceTurn();
+          inp.value = "";
+          saveGame();
+          return;
+        }
+        player.score = rem;
+        player.dartsThrown += 3;
+        player.roundsPlayed += 1;
+        player.totalScored += val;
+        game.history.unshift({ text: `${player.name}: ${val}`, meta: `Kolo ${game.round}` });
+        if (rem === 0) {
+          game.winnerId = player.id;
+          inp.value = "";
+          saveGame();
+          return;
+        }
+      } else {
+        player.score += val;
+        player.dartsThrown += 3;
+        player.roundsPlayed += 1;
+        player.totalScored += val;
+        game.history.unshift({ text: `${player.name}: ${val}`, meta: `Kolo ${game.round}` });
+      }
+
+      game.currentDarts = [];
+      advanceTurn();
+      inp.value = "";
+      saveGame();
+    });
+
+    function advanceTurn() {
+      const nextIndex = (game.activeIndex + 1) % game.players.length;
+      if (nextIndex === 0) {
+        if (!game.isCountdown && game.maxRounds && game.round >= game.maxRounds) {
+          // Konec speciálního režimu na kola
+          const sorted = [...game.players].sort((a, b) => b.score - a.score);
+          game.winnerId = sorted[0].id;
+          return;
+        }
+        game.round += 1;
+      }
+      game.activeIndex = nextIndex;
+    }
+
+    function render() {
+      if (!game) {
+        buildPlayerInputs(parseInt(playerCountSelect.value, 10));
+        updateModeUI();
+        return;
+      }
+
+      document.getElementById("gameCard").style.display = "block";
+      document.getElementById("inputCard").style.display = game.winnerId ? "none" : "block";
+      document.getElementById("historyCard").style.display = "block";
+
+      const modeText = game.isCountdown
+        ? `${game.mode}${game.doubleOut ? " · Double Out" : ""}`
+        : `Speciál: ${game.maxRounds} kol`;
+      document.getElementById("gameSubtitle").textContent = `${modeText} · Kolo ${game.round}${game.maxRounds ? ` / ${game.maxRounds}` : ""}`;
+
+      const banner = document.getElementById("winnerBanner");
+      if (game.winnerId) {
+        const winner = game.players.find((p) => p.id === game.winnerId);
+        banner.textContent = `🏆 Vítěz: ${winner.name} (${winner.score} bodů)`;
+        banner.classList.add("show");
+      } else {
+        banner.classList.remove("show");
+      }
+
+      const sb = document.getElementById("scoreboard");
+      sb.innerHTML = game.players.map((p, idx) => {
+        const avg = p.dartsThrown > 0 ? ((p.totalScored / p.dartsThrown) * 3).toFixed(1) : "0.0";
+        const isActive = !game.winnerId && idx === game.activeIndex;
+        const isWin = game.winnerId === p.id;
+        return `
+          <div class="p-card ${isActive ? "active" : ""} ${isWin ? "winner" : ""}">
+            <div class="p-name">
+              <span>${escapeHtml(p.name)}</span>
+              ${isWin ? `<span class="badge win">Vítěz</span>` : isActive ? `<span class="badge">Na řadě</span>` : ""}
+            </div>
+            <div class="p-score">${p.score}</div>
+            <div class="p-meta">
+              <span>Šipek: ${p.dartsThrown}</span>
+              <span>Ø/kolo: ${avg}</span>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      const active = game.players[game.activeIndex];
+      document.getElementById("activePlayerLabel").textContent = active.name;
+      document.getElementById("roundLabel").textContent = ` · Kolo ${game.round}${game.maxRounds ? `/${game.maxRounds}` : ""}`;
+
+      const slots = document.getElementById("dartsSlots");
+      slots.innerHTML = [0, 1, 2].map((i) => {
+        const d = game.currentDarts[i];
+        return `<div class="dart-slot ${d ? "filled" : ""}">${d ? `${d.label} (${d.pts})` : `Šipka ${i + 1}`}</div>`;
+      }).join("");
+
+      const hist = document.getElementById("historyList");
+      hist.innerHTML = game.history.length
+        ? game.history.map((h) => `<div class="h-item"><span>${escapeHtml(h.text)}</span><span class="muted">${escapeHtml(h.meta)}</span></div>`).join("")
+        : `<div class="muted">Zatím žádné zapsané hody.</div>`;
+    }
+
+    render();
+  </script>
+</body>
+</html>
