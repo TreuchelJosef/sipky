@@ -3,39 +3,63 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0b1120" />
   <title>Počítadlo šipek</title>
   <style>
     :root {
-      --bg: #0f172a;
-      --card: #1e293b;
+      --bg: #0b1120;
+      --card: #162032;
       --surface: #0f172a;
       --text: #f8fafc;
       --muted: #94a3b8;
       --accent: #22c55e;
+      --double: #3b82f6;
+      --triple: #f97316;
       --warn: #f59e0b;
       --danger: #ef4444;
-      --border: #334155;
+      --border: #2c3e55;
     }
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); padding: 16px; }
-    .wrap { max-width: 860px; margin: 0 auto; display: grid; gap: 16px; }
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; }
+    body {
+      margin: 0;
+      background: radial-gradient(circle at top, #172540 0%, var(--bg) 55%);
+      color: var(--text);
+      padding: 16px;
+      min-height: 100vh;
+    }
+    .wrap { max-width: 920px; margin: 0 auto; display: grid; gap: 16px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+    }
     .top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
-    h1 { margin: 0; font-size: 1.35rem; }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo-badge {
+      width: 46px; height: 46px; border-radius: 14px;
+      display: grid; place-items: center; font-size: 1.45rem;
+      background: linear-gradient(135deg, #22c55e, #15803d);
+      box-shadow: 0 4px 14px rgba(34, 197, 94, 0.35);
+    }
+    h1 { margin: 0; font-size: 1.35rem; letter-spacing: -0.01em; }
     h2 { margin: 0 0 10px 0; font-size: 1.08rem; }
     .muted { color: var(--muted); font-size: 0.9rem; }
 
     .grid-setup { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
     label { display: flex; flex-direction: column; gap: 6px; font-size: 0.88rem; color: var(--muted); }
     input, select, button {
-      border-radius: 10px; border: 1px solid var(--border);
+      border-radius: 11px; border: 1px solid var(--border);
       padding: 10px 12px; font-size: 0.98rem; background: var(--surface); color: var(--text);
     }
-    button { cursor: pointer; font-weight: 600; transition: transform 0.06s, opacity 0.15s; }
-    button:active { transform: scale(0.98); }
+    button { cursor: pointer; font-weight: 600; transition: transform 0.06s, background-color 0.15s, border-color 0.15s; }
+    button:active { transform: scale(0.97); }
     .btn-primary { background: var(--accent); color: #052e16; border: none; }
-    .btn-ghost { background: transparent; }
+    .btn-ghost { background: rgba(15, 23, 42, 0.55); font-size: 0.9rem; padding: 8px 11px; }
+    .btn-ghost:hover, .btn-ghost.active-toggle { border-color: var(--accent); color: #86efac; }
     .btn-warn { background: #78350f; color: #fde68a; border-color: #b45309; }
+    .btn-back { background: #1e293b; color: #e2e8f0; border-color: #475569; }
 
     .players-setup { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; margin-top: 10px; }
     .player-input-row { display: flex; gap: 6px; }
@@ -43,42 +67,76 @@
 
     .check-row { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; margin-top: 12px; }
     .check-label { flex-direction: row; align-items: center; gap: 8px; color: var(--text); cursor: pointer; }
-
     .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 
     /* Hráčské karty */
-    .scoreboard { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; }
+    .scoreboard { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
     .p-card {
       background: var(--surface); border: 2px solid var(--border);
-      border-radius: 12px; padding: 12px; position: relative;
+      border-radius: 14px; padding: 14px; position: relative;
+      transition: transform 0.15s, border-color 0.15s, box-shadow 0.15s;
     }
-    .p-card.active { border-color: var(--accent); box-shadow: 0 0 0 1px rgba(34, 197, 94, 0.35); }
-    .p-card.winner { border-color: var(--warn); background: rgba(245, 158, 11, 0.08); }
-    .p-name { font-weight: 700; font-size: 1rem; display: flex; justify-content: space-between; gap: 8px; }
-    .p-score { font-size: 2.2rem; font-weight: 800; line-height: 1.1; margin: 6px 0; color: var(--accent); }
-    .p-meta { font-size: 0.84rem; color: var(--muted); display: flex; justify-content: space-between; }
-    .badge { font-size: 0.75rem; padding: 2px 8px; border-radius: 999px; background: #334155; color: var(--text); }
+    .p-card.active {
+      background: linear-gradient(160deg, rgba(34, 197, 94, 0.14), var(--surface) 65%);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px rgba(34, 197, 94, 0.3), 0 8px 20px rgba(34, 197, 94, 0.12);
+    }
+    .p-card.winner {
+      background: linear-gradient(160deg, rgba(245, 158, 11, 0.18), var(--surface) 65%);
+      border-color: var(--warn);
+    }
+    .p-name { font-weight: 700; font-size: 1rem; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .p-score { font-size: 2.35rem; font-weight: 800; line-height: 1.05; margin: 8px 0; color: var(--accent); }
+    .p-card.winner .p-score { color: #fde68a; }
+    .p-meta { font-size: 0.83rem; color: var(--muted); display: flex; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+    .p-checkout {
+      margin-top: 8px; padding: 6px 9px; border-radius: 8px;
+      background: rgba(59, 130, 246, 0.14); border: 1px solid rgba(59, 130, 246, 0.4);
+      color: #bfdbfe; font-size: 0.82rem; font-weight: 700;
+    }
+    .p-badges { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+    .mini-tag {
+      font-size: 0.74rem; padding: 2px 7px; border-radius: 999px;
+      background: #1e293b; border: 1px solid var(--border); color: #cbd5e1;
+    }
+    .mini-tag.hot { border-color: rgba(249, 115, 22, 0.55); color: #fdba74; }
+    .mini-tag.bust { border-color: rgba(239, 68, 68, 0.55); color: #fca5a5; }
+    .p-recent { margin-top: 8px; font-size: 0.8rem; color: var(--muted); }
+
+    .badge { font-size: 0.74rem; padding: 2px 8px; border-radius: 999px; background: #263449; color: #e2e8f0; white-space: nowrap; }
+    .badge.active-b { background: rgba(34, 197, 94, 0.2); color: #86efac; }
     .badge.win { background: #78350f; color: #fde68a; }
+    .rank-tag { color: var(--muted); font-size: 0.85rem; margin-right: 4px; }
 
     /* Aktuální nához (3 šipky) */
     .turn-bar {
       display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
-      gap: 10px; padding: 10px 12px; border-radius: 12px; background: var(--surface);
+      gap: 10px; padding: 12px; border-radius: 12px; background: var(--surface);
       border: 1px solid var(--border); margin-bottom: 12px;
     }
+    .darts-area { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
     .darts-slots { display: flex; gap: 8px; }
     .dart-slot {
-      min-width: 68px; text-align: center; padding: 6px 10px; border-radius: 8px;
-      border: 1px dashed var(--border); font-weight: 700;
+      min-width: 72px; text-align: center; padding: 7px 10px; border-radius: 9px;
+      border: 1px dashed var(--border); font-weight: 700; font-size: 0.92rem; color: var(--muted);
     }
-    .dart-slot.filled { border-style: solid; border-color: var(--accent); background: rgba(34, 197, 94, 0.12); }
+    .dart-slot.filled { border-style: solid; border-color: var(--accent); background: rgba(34, 197, 94, 0.14); color: var(--text); }
+    .dart-slot.filled.d-double { border-color: var(--double); background: rgba(59, 130, 246, 0.16); }
+    .dart-slot.filled.d-triple { border-color: var(--triple); background: rgba(249, 115, 22, 0.16); }
 
-    /* Klávesnice */
-    .mult-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 8px; }
-    .mult-btn.active { background: var(--accent); color: #052e16; border-color: var(--accent); }
-    .num-pad { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
-    .num-btn { padding: 12px 6px; font-size: 1rem; }
-    .special-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
+    /* Násobky a číselnice */
+    .mult-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
+    .mult-btn { padding: 11px 8px; }
+    .mult-btn[data-mult="1"].active { background: var(--accent); color: #052e16; border-color: var(--accent); }
+    .mult-btn[data-mult="2"].active { background: var(--double); color: #eff6ff; border-color: var(--double); }
+    .mult-btn[data-mult="3"].active { background: var(--triple); color: #fff7ed; border-color: var(--triple); }
+
+    .num-pad { display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; }
+    .num-btn { padding: 13px 6px; font-size: 1.05rem; background: var(--surface); }
+    .num-btn:hover { border-color: #475569; background: #1a263a; }
+    .num-btn.hot { border-color: #3f5573; font-weight: 800; }
+
+    .special-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 9px; }
 
     .quick-sum { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; align-items: center; }
     .quick-sum input { width: 120px; }
@@ -87,26 +145,51 @@
       padding: 12px 14px; border-radius: 12px;
       background: rgba(245, 158, 11, 0.14); border: 1px solid var(--warn);
       color: #fde68a; font-weight: 700; margin-bottom: 12px; display: none;
+      justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
     }
-    .banner.show { display: block; }
+    .banner.show { display: flex; }
+
+    .stats-strip {
+      display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 12px;
+      font-size: 0.88rem; color: var(--muted);
+    }
+    .stats-strip span {
+      background: var(--surface); border: 1px solid var(--border);
+      padding: 5px 10px; border-radius: 999px;
+    }
 
     .history { display: grid; gap: 6px; max-height: 240px; overflow: auto; }
     .h-item {
       display: flex; justify-content: space-between; gap: 10px;
-      padding: 8px 10px; border-radius: 8px; background: var(--surface);
+      padding: 8px 11px; border-radius: 9px; background: var(--surface);
       border: 1px solid var(--border); font-size: 0.9rem;
+    }
+
+    .shortcuts-note { margin-top: 10px; font-size: 0.82rem; color: var(--muted); }
+
+    @media (max-width: 520px) {
+      .num-pad { gap: 6px; }
+      .num-btn { padding: 14px 4px; }
+      .dart-slot { min-width: 60px; padding: 6px 6px; font-size: 0.85rem; }
+      .special-row { grid-template-columns: 1fr 1fr; }
+      .special-row #clearTurnBtn { grid-column: 1 / -1; }
     }
   </style>
 </head>
 <body>
   <div class="wrap">
     <div class="card top">
-      <div>
-        <h1>🎯 Počítadlo šipek</h1>
-        <div class="muted" id="gameSubtitle">Nastav hráče a režim</div>
+      <div class="brand">
+        <div class="logo-badge">🎯</div>
+        <div>
+          <h1>Počítadlo šipek</h1>
+          <div class="muted" id="gameSubtitle">Nastav hráče a režim</div>
+        </div>
       </div>
       <div class="actions" style="margin-top:0;">
-        <button class="btn-ghost" id="undoBtn">↩ Zpět</button>
+        <button class="btn-ghost" id="rotateLockBtn" title="Pokus o uzamčení orientace na mobilu">🔒 Orientace</button>
+        <button class="btn-ghost" id="swapStarterBtn" title="Otočí pořadí hráčů pro další odvetu">⇄ Pořadí</button>
+        <button class="btn-ghost" id="undoBtn" title="Vrátí poslední šipku nebo celé kolo (Z)">↩ Zpět</button>
         <button class="btn-ghost" id="toggleSetupBtn">Nastavení</button>
       </div>
     </div>
@@ -138,8 +221,12 @@
 
       <div class="check-row" id="doubleOutWrap">
         <label class="check-label">
-          <input type="checkbox" id="doubleOutCheck" />
+          <input type="checkbox" id="doubleOutCheck" checked />
           Double Out (zavření dvojnásobkem u 301 / 501)
+        </label>
+        <label class="check-label">
+          <input type="checkbox" id="autoSingleCheck" checked />
+          Po hodu automaticky vrátit na Single (1×)
         </label>
       </div>
 
@@ -150,7 +237,11 @@
 
     <!-- Hrací plocha -->
     <div class="card" id="gameCard" style="display:none;">
-      <div class="banner" id="winnerBanner"></div>
+      <div class="banner" id="winnerBanner">
+        <span id="winnerText"></span>
+        <button class="btn-primary" id="rematchBtn">Hrát znovu</button>
+      </div>
+      <div class="stats-strip" id="matchStatsStrip"></div>
       <div class="scoreboard" id="scoreboard"></div>
     </div>
 
@@ -159,10 +250,13 @@
       <div class="turn-bar">
         <div>
           <div class="muted">Na řadě</div>
-          <strong id="activePlayerLabel">–</strong>
+          <strong id="activePlayerLabel" style="font-size:1.1rem;">–</strong>
           <span class="muted" id="roundLabel"></span>
         </div>
-        <div class="darts-slots" id="dartsSlots"></div>
+        <div class="darts-area">
+          <div class="darts-slots" id="dartsSlots"></div>
+          <button type="button" class="btn-back" id="removeLastDartBtn" title="Smazat poslední šipku (Backspace)">⌫</button>
+        </div>
       </div>
 
       <div class="mult-row">
@@ -184,6 +278,10 @@
         <input type="number" id="quickSumInput" min="0" max="180" placeholder="např. 100" />
         <button type="submit" class="btn-primary">Zapsat kolo</button>
       </form>
+
+      <div class="shortcuts-note">
+        Klávesy na PC: <strong>1–20</strong> = hod · <strong>S/D/T</strong> = násobek · <strong>M</strong> = MISS · <strong>Backspace</strong> = smazat šipku · <strong>Z</strong> = Zpět
+      </div>
     </div>
 
     <!-- Historie -->
@@ -194,11 +292,61 @@
   </div>
 
   <script>
-    const STORAGE_KEY = "darts_scorer_v1";
+    const STORAGE_KEY = "darts_scorer_v3";
     let multiplier = 1;
+    let orientationLocked = false;
     let game = loadGame();
 
     const defaultNames = ["Hráč 1", "Hráč 2", "Hráč 3", "Hráč 4", "Hráč 5", "Hráč 6"];
+
+    // Základní checkout tabulka (Double Out)
+    const CHECKOUTS = {
+      170: "T20 · T20 · Bull",
+      167: "T20 · T19 · Bull",
+      164: "T20 · T18 · Bull",
+      161: "T20 · T17 · Bull",
+      160: "T20 · T20 · D20",
+      158: "T20 · T20 · D19",
+      157: "T20 · T19 · D20",
+      156: "T20 · T20 · D18",
+      155: "T20 · T19 · D19",
+      154: "T20 · T18 · D20",
+      153: "T20 · T19 · D18",
+      152: "T20 · T20 · D16",
+      151: "T20 · T17 · D20",
+      150: "T20 · T18 · D18",
+      140: "T20 · T20 · D10",
+      130: "T20 · T20 · D5",
+      125: "T20 · T15 · D10",
+      120: "T20 · 20 · D20",
+      110: "T20 · 18 · D16",
+      100: "T20 · D20",
+      90: "T18 · D18",
+      80: "T20 · D10",
+      70: "T18 · D8",
+      60: "20 · D20",
+      50: "Bull",
+      40: "D20",
+      38: "D19",
+      36: "D18",
+      34: "D17",
+      32: "D16",
+      24: "D12",
+      20: "D10",
+      16: "D8",
+      12: "D6",
+      8: "D4",
+      4: "D2",
+      2: "D1"
+    };
+
+    function getCheckoutHint(score, doubleOut) {
+      if (score < 2 || score > 170) return null;
+      if (CHECKOUTS[score]) return CHECKOUTS[score];
+      if (!doubleOut && score <= 60) return `Libovolný zásah ${score}`;
+      if (doubleOut && score <= 40 && score % 2 === 0) return `D${score / 2}`;
+      return null;
+    }
 
     function loadGame() {
       try {
@@ -211,6 +359,13 @@
     function saveGame() {
       if (game) localStorage.setItem(STORAGE_KEY, JSON.stringify(game));
       render();
+    }
+
+    function setMultiplier(mult) {
+      multiplier = mult;
+      document.querySelectorAll(".mult-btn").forEach((b) => {
+        b.classList.toggle("active", parseInt(b.dataset.mult, 10) === mult);
+      });
     }
 
     function buildPlayerInputs(count, existingNames = []) {
@@ -232,6 +387,35 @@
       return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
     }
 
+    // Pokus o zámek orientace na mobilu
+    const rotateLockBtn = document.getElementById("rotateLockBtn");
+    rotateLockBtn.addEventListener("click", async () => {
+      try {
+        if (!orientationLocked) {
+          if (document.documentElement.requestFullscreen && !document.fullscreenElement) {
+            await document.documentElement.requestFullscreen().catch(() => {});
+          }
+          if (screen.orientation && screen.orientation.lock) {
+            await screen.orientation.lock("portrait");
+            orientationLocked = true;
+            rotateLockBtn.textContent = "🔓 Odemčeno";
+            rotateLockBtn.classList.add("active-toggle");
+          } else {
+            alert("Prohlížeč nepodporuje zámek orientace – na mobilu použij systémový zámek otáčení.");
+          }
+        } else {
+          if (screen.orientation && screen.orientation.unlock) {
+            screen.orientation.unlock();
+          }
+          orientationLocked = false;
+          rotateLockBtn.textContent = "🔒 Orientace";
+          rotateLockBtn.classList.remove("active-toggle");
+        }
+      } catch {
+        alert("Zámek orientace prohlížeč nepovolil (často funguje jen po přidání appky na plochu).");
+      }
+    });
+
     const modeSelect = document.getElementById("modeSelect");
     const playerCountSelect = document.getElementById("playerCountSelect");
     const doubleOutWrap = document.getElementById("doubleOutWrap");
@@ -247,23 +431,19 @@
       buildPlayerInputs(parseInt(playerCountSelect.value, 10), current);
     });
 
-    // Číselnice 1–20
     const numPad = document.getElementById("numPad");
+    const hotNumbers = new Set([20, 19, 18, 17]);
     for (let n = 1; n <= 20; n++) {
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.className = "num-btn";
+      btn.className = hotNumbers.has(n) ? "num-btn hot" : "num-btn";
       btn.textContent = String(n);
       btn.addEventListener("click", () => throwDart(n, multiplier));
       numPad.appendChild(btn);
     }
 
     document.querySelectorAll(".mult-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        multiplier = parseInt(btn.dataset.mult, 10);
-        document.querySelectorAll(".mult-btn").forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
-      });
+      btn.addEventListener("click", () => setMultiplier(parseInt(btn.dataset.mult, 10)));
     });
 
     document.getElementById("bullBtn").addEventListener("click", () => {
@@ -276,19 +456,23 @@
 
     document.getElementById("missBtn").addEventListener("click", () => throwDart(0, 1));
 
+    function removeLastDart() {
+      if (!game || game.winnerIds.length) return;
+      if (game.currentDarts.length > 0) {
+        game.currentDarts.pop();
+        saveGame();
+      }
+    }
+
+    document.getElementById("removeLastDartBtn").addEventListener("click", removeLastDart);
+
     document.getElementById("clearTurnBtn").addEventListener("click", () => {
-      if (!game || game.winnerId) return;
+      if (!game || game.winnerIds.length) return;
       game.currentDarts = [];
       saveGame();
     });
 
-    document.getElementById("startGameBtn").addEventListener("click", () => {
-      const mode = modeSelect.value;
-      const doubleOut = document.getElementById("doubleOutCheck").checked;
-      const names = [...document.querySelectorAll(".p-name-input")].map((inp, idx) =>
-        inp.value.trim() || defaultNames[idx]
-      );
-
+    function createNewGame(mode, doubleOut, autoSingle, names) {
       const isCountdown = mode === "301" || mode === "501";
       const startScore = mode === "301" ? 301 : mode === "501" ? 501 : 0;
       const maxRounds = mode === "rounds5" ? 5 : mode === "rounds10" ? 10 : null;
@@ -297,12 +481,14 @@
         mode,
         isCountdown,
         doubleOut,
+        autoSingle,
         startScore,
         maxRounds,
         activeIndex: 0,
         round: 1,
         currentDarts: [],
-        winnerId: null,
+        winnerIds: [],
+        highestCheckout: 0,
         history: [],
         snapshots: [],
         players: names.map((name, idx) => ({
@@ -311,12 +497,40 @@
           score: startScore,
           dartsThrown: 0,
           roundsPlayed: 0,
-          totalScored: 0
+          totalScored: 0,
+          busts: 0,
+          c100: 0,
+          c140: 0,
+          c180: 0,
+          recentTurns: []
         }))
       };
 
+      setMultiplier(1);
       document.getElementById("setupCard").style.display = "none";
       saveGame();
+    }
+
+    document.getElementById("startGameBtn").addEventListener("click", () => {
+      const mode = modeSelect.value;
+      const doubleOut = document.getElementById("doubleOutCheck").checked;
+      const autoSingle = document.getElementById("autoSingleCheck").checked;
+      const names = [...document.querySelectorAll(".p-name-input")].map((inp, idx) =>
+        inp.value.trim() || defaultNames[idx]
+      );
+      createNewGame(mode, doubleOut, autoSingle, names);
+    });
+
+    document.getElementById("rematchBtn").addEventListener("click", () => {
+      if (!game) return;
+      createNewGame(game.mode, game.doubleOut, game.autoSingle, game.players.map((p) => p.name));
+    });
+
+    // Prohození pořadí hráčů (hodí se pro další leg/odvetu)
+    document.getElementById("swapStarterBtn").addEventListener("click", () => {
+      if (!game || game.players.length < 2) return;
+      const rotated = [...game.players.slice(1), game.players[0]];
+      createNewGame(game.mode, game.doubleOut, game.autoSingle, rotated.map((p) => p.name));
     });
 
     document.getElementById("toggleSetupBtn").addEventListener("click", () => {
@@ -329,45 +543,71 @@
         activeIndex: game.activeIndex,
         round: game.round,
         currentDarts: game.currentDarts,
-        winnerId: game.winnerId,
+        winnerIds: game.winnerIds,
+        highestCheckout: game.highestCheckout,
         history: game.history,
         players: game.players
       }));
-      if (game.snapshots.length > 60) game.snapshots.shift();
+      if (game.snapshots.length > 80) game.snapshots.shift();
     }
 
     document.getElementById("undoBtn").addEventListener("click", () => {
-      if (!game || !game.snapshots.length) return;
+      if (!game) return;
+      if (game.currentDarts.length > 0 && !game.winnerIds.length) {
+        game.currentDarts.pop();
+        saveGame();
+        return;
+      }
+      if (!game.snapshots.length) return;
       const snap = JSON.parse(game.snapshots.pop());
       Object.assign(game, snap);
       saveGame();
     });
 
+    function recordTurnStats(player, turnSum, isBust, labelText) {
+      player.roundsPlayed += 1;
+      player.recentTurns.unshift(isBust ? "BUST" : String(turnSum));
+      if (player.recentTurns.length > 3) player.recentTurns.pop();
+
+      if (isBust) {
+        player.busts += 1;
+      } else {
+        player.totalScored += turnSum;
+        if (turnSum === 180) player.c180 += 1;
+        else if (turnSum >= 140) player.c140 += 1;
+        else if (turnSum >= 100) player.c100 += 1;
+      }
+
+      game.history.unshift({
+        text: `${player.name}: ${isBust ? "BUST" : turnSum} (${labelText})`,
+        meta: `Kolo ${game.round}`
+      });
+    }
+
     function throwDart(base, mult) {
-      if (!game || game.winnerId) return;
+      if (!game || game.winnerIds.length) return;
       const pts = base === 0 ? 0 : base * mult;
       const isDouble = base > 0 && mult === 2;
       const label = base === 0 ? "MISS" : (mult === 1 ? `${base}` : `${mult === 2 ? "D" : "T"}${base}`);
 
-      game.currentDarts.push({ pts, label, isDouble });
+      game.currentDarts.push({ pts, mult: base === 0 ? 1 : mult, label, isDouble });
+
+      if (game.autoSingle && mult !== 1) {
+        setMultiplier(1);
+      }
 
       if (game.isCountdown) {
         const player = game.players[game.activeIndex];
         const turnSum = game.currentDarts.reduce((s, d) => s + d.pts, 0);
         const remaining = player.score - turnSum;
 
-        // Bust kontrola
         const bust = remaining < 0 || (game.doubleOut && remaining === 1) ||
           (remaining === 0 && game.doubleOut && !isDouble);
 
         if (bust) {
           pushSnapshot();
-          game.history.unshift({
-            text: `${player.name}: BUST (${game.currentDarts.map(d => d.label).join(", ")})`,
-            meta: `Kolo ${game.round}`
-          });
           player.dartsThrown += game.currentDarts.length;
-          player.roundsPlayed += 1;
+          recordTurnStats(player, turnSum, true, game.currentDarts.map(d => d.label).join(", "));
           game.currentDarts = [];
           advanceTurn();
           saveGame();
@@ -376,15 +616,14 @@
 
         if (remaining === 0) {
           pushSnapshot();
+          const checkoutVal = player.score;
           player.score = 0;
           player.dartsThrown += game.currentDarts.length;
-          player.roundsPlayed += 1;
-          player.totalScored += turnSum;
-          game.winnerId = player.id;
-          game.history.unshift({
-            text: `${player.name} zavřel na ${turnSum} (${game.currentDarts.map(d => d.label).join(", ")})`,
-            meta: `Kolo ${game.round}`
-          });
+          recordTurnStats(player, turnSum, false, game.currentDarts.map(d => d.label).join(", "));
+          if (checkoutVal > (game.highestCheckout || 0)) {
+            game.highestCheckout = checkoutVal;
+          }
+          game.winnerIds = [player.id];
           game.currentDarts = [];
           saveGame();
           return;
@@ -394,7 +633,7 @@
       if (game.currentDarts.length === 3) {
         commitThreeDartsTurn();
       } else {
-        render();
+        saveGame();
       }
     }
 
@@ -404,19 +643,11 @@
       const turnSum = game.currentDarts.reduce((s, d) => s + d.pts, 0);
       const labels = game.currentDarts.map(d => d.label).join(", ");
 
-      if (game.isCountdown) {
-        player.score -= turnSum;
-      } else {
-        player.score += turnSum;
-      }
-      player.dartsThrown += game.currentDarts.length;
-      player.roundsPlayed += 1;
-      player.totalScored += turnSum;
+      if (game.isCountdown) player.score -= turnSum;
+      else player.score += turnSum;
 
-      game.history.unshift({
-        text: `${player.name}: ${turnSum} (${labels})`,
-        meta: `Kolo ${game.round}`
-      });
+      player.dartsThrown += game.currentDarts.length;
+      recordTurnStats(player, turnSum, false, labels);
 
       game.currentDarts = [];
       advanceTurn();
@@ -425,7 +656,7 @@
 
     document.getElementById("quickSumForm").addEventListener("submit", (e) => {
       e.preventDefault();
-      if (!game || game.winnerId) return;
+      if (!game || game.winnerIds.length) return;
       const inp = document.getElementById("quickSumInput");
       const val = parseInt(inp.value, 10);
       if (Number.isNaN(val) || val < 0 || val > 180) return;
@@ -436,22 +667,21 @@
       if (game.isCountdown) {
         const rem = player.score - val;
         if (rem < 0 || (game.doubleOut && rem === 1)) {
-          game.history.unshift({ text: `${player.name}: BUST (${val})`, meta: `Kolo ${game.round}` });
           player.dartsThrown += 3;
-          player.roundsPlayed += 1;
+          recordTurnStats(player, val, true, `${val}`);
           game.currentDarts = [];
           advanceTurn();
           inp.value = "";
           saveGame();
           return;
         }
+        const prevScore = player.score;
         player.score = rem;
         player.dartsThrown += 3;
-        player.roundsPlayed += 1;
-        player.totalScored += val;
-        game.history.unshift({ text: `${player.name}: ${val}`, meta: `Kolo ${game.round}` });
+        recordTurnStats(player, val, false, `${val}`);
         if (rem === 0) {
-          game.winnerId = player.id;
+          if (prevScore > (game.highestCheckout || 0)) game.highestCheckout = prevScore;
+          game.winnerIds = [player.id];
           inp.value = "";
           saveGame();
           return;
@@ -459,9 +689,7 @@
       } else {
         player.score += val;
         player.dartsThrown += 3;
-        player.roundsPlayed += 1;
-        player.totalScored += val;
-        game.history.unshift({ text: `${player.name}: ${val}`, meta: `Kolo ${game.round}` });
+        recordTurnStats(player, val, false, `${val}`);
       }
 
       game.currentDarts = [];
@@ -474,15 +702,27 @@
       const nextIndex = (game.activeIndex + 1) % game.players.length;
       if (nextIndex === 0) {
         if (!game.isCountdown && game.maxRounds && game.round >= game.maxRounds) {
-          // Konec speciálního režimu na kola
-          const sorted = [...game.players].sort((a, b) => b.score - a.score);
-          game.winnerId = sorted[0].id;
+          const maxScore = Math.max(...game.players.map((p) => p.score));
+          game.winnerIds = game.players.filter((p) => p.score === maxScore).map((p) => p.id);
           return;
         }
         game.round += 1;
       }
       game.activeIndex = nextIndex;
     }
+
+    // Klávesové zkratky na PC
+    document.addEventListener("keydown", (e) => {
+      if (["INPUT", "SELECT"].includes(document.activeElement.tagName)) return;
+      if (!game || game.winnerIds.length) return;
+      const k = e.key.toLowerCase();
+      if (k === "s") setMultiplier(1);
+      else if (k === "d") setMultiplier(2);
+      else if (k === "t") setMultiplier(3);
+      else if (k === "m") throwDart(0, 1);
+      else if (k === "backspace") { e.preventDefault(); removeLastDart(); }
+      else if (k === "z") document.getElementById("undoBtn").click();
+    });
 
     function render() {
       if (!game) {
@@ -492,7 +732,7 @@
       }
 
       document.getElementById("gameCard").style.display = "block";
-      document.getElementById("inputCard").style.display = game.winnerId ? "none" : "block";
+      document.getElementById("inputCard").style.display = game.winnerIds.length ? "none" : "block";
       document.getElementById("historyCard").style.display = "block";
 
       const modeText = game.isCountdown
@@ -501,30 +741,57 @@
       document.getElementById("gameSubtitle").textContent = `${modeText} · Kolo ${game.round}${game.maxRounds ? ` / ${game.maxRounds}` : ""}`;
 
       const banner = document.getElementById("winnerBanner");
-      if (game.winnerId) {
-        const winner = game.players.find((p) => p.id === game.winnerId);
-        banner.textContent = `🏆 Vítěz: ${winner.name} (${winner.score} bodů)`;
+      if (game.winnerIds.length) {
+        const winners = game.players.filter((p) => game.winnerIds.includes(p.id));
+        const names = winners.map((w) => w.name).join(" & ");
+        document.getElementById("winnerText").textContent = winners.length > 1
+          ? `🏆 Remíza: ${names} (${winners[0].score} bodů)`
+          : `🏆 Vítěz: ${names} (${winners[0].score} bodů)`;
         banner.classList.add("show");
       } else {
         banner.classList.remove("show");
       }
 
+      // Souhrn zápasu
+      const total180 = game.players.reduce((s, p) => s + (p.c180 || 0), 0);
+      const totalBusts = game.players.reduce((s, p) => s + (p.busts || 0), 0);
+      const strip = document.getElementById("matchStatsStrip");
+      strip.innerHTML = `
+        <span>180: <strong>${total180}</strong></span>
+        <span>BUSTy: <strong>${totalBusts}</strong></span>
+        ${game.isCountdown ? `<span>Nejvyšší zavření: <strong>${game.highestCheckout || "–"}</strong></span>` : ""}
+      `;
+
+      const sortedScores = [...game.players].map((p) => p.score).sort((a, b) => b - a);
+
       const sb = document.getElementById("scoreboard");
       sb.innerHTML = game.players.map((p, idx) => {
         const avg = p.dartsThrown > 0 ? ((p.totalScored / p.dartsThrown) * 3).toFixed(1) : "0.0";
-        const isActive = !game.winnerId && idx === game.activeIndex;
-        const isWin = game.winnerId === p.id;
+        const isActive = !game.winnerIds.length && idx === game.activeIndex;
+        const isWin = game.winnerIds.includes(p.id);
+        const rank = !game.isCountdown ? sortedScores.indexOf(p.score) + 1 : null;
+        const checkout = game.isCountdown ? getCheckoutHint(p.score, game.doubleOut) : null;
+        const recent = (p.recentTurns || []).join(" · ");
+
         return `
           <div class="p-card ${isActive ? "active" : ""} ${isWin ? "winner" : ""}">
             <div class="p-name">
-              <span>${escapeHtml(p.name)}</span>
-              ${isWin ? `<span class="badge win">Vítěz</span>` : isActive ? `<span class="badge">Na řadě</span>` : ""}
+              <span>${rank ? `<span class="rank-tag">${rank}.</span>` : ""}${escapeHtml(p.name)}</span>
+              ${isWin ? `<span class="badge win">Vítěz</span>` : isActive ? `<span class="badge active-b">Na řadě</span>` : ""}
             </div>
             <div class="p-score">${p.score}</div>
             <div class="p-meta">
               <span>Šipek: ${p.dartsThrown}</span>
               <span>Ø/kolo: ${avg}</span>
             </div>
+            ${checkout ? `<div class="p-checkout">Zavření: ${escapeHtml(checkout)}</div>` : ""}
+            <div class="p-badges">
+              ${p.c180 ? `<span class="mini-tag hot">180: ${p.c180}</span>` : ""}
+              ${p.c140 ? `<span class="mini-tag hot">140+: ${p.c140}</span>` : ""}
+              ${p.c100 ? `<span class="mini-tag">100+: ${p.c100}</span>` : ""}
+              ${p.busts ? `<span class="mini-tag bust">BUST: ${p.busts}</span>` : ""}
+            </div>
+            ${recent ? `<div class="p-recent">Poslední: ${escapeHtml(recent)}</div>` : ""}
           </div>
         `;
       }).join("");
@@ -536,8 +803,13 @@
       const slots = document.getElementById("dartsSlots");
       slots.innerHTML = [0, 1, 2].map((i) => {
         const d = game.currentDarts[i];
-        return `<div class="dart-slot ${d ? "filled" : ""}">${d ? `${d.label} (${d.pts})` : `Šipka ${i + 1}`}</div>`;
+        const multCls = d ? (d.mult === 2 ? "d-double" : d.mult === 3 ? "d-triple" : "") : "";
+        return `<div class="dart-slot ${d ? `filled ${multCls}` : ""}">${d ? `${d.label} (${d.pts})` : `Šipka ${i + 1}`}</div>`;
       }).join("");
+
+      const removeBtn = document.getElementById("removeLastDartBtn");
+      removeBtn.disabled = game.currentDarts.length === 0;
+      removeBtn.style.opacity = game.currentDarts.length === 0 ? "0.45" : "1";
 
       const hist = document.getElementById("historyList");
       hist.innerHTML = game.history.length
